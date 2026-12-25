@@ -157,6 +157,11 @@ Get-CimInstance Win32_PhysicalMemory |
   Format-Table BankLabel, DeviceLocator, Capacity, Speed, PartNumber
 ```
 
+To open Task Manager, press **Ctrl+Shift+Esc**; if it opens small, click **More details**. For the command, press the **Windows key**, type `powershell` and press **Enter**, then paste both lines together and press **Enter**. `Get-CimInstance Win32_PhysicalMemory` asks Windows for details of each memory module, and the `|` passes them to `Format-Table`, which shows the listed columns: the slot names (**BankLabel** and **DeviceLocator**), the size in bytes (**Capacity**), the speed (**Speed**) and the maker's part number (**PartNumber**).
+* **Went well:** one row per installed module. Capacity is in bytes: `8589934592` is 8 GB, `17179869184` is 16 GB. Matching part numbers mean matching modules.
+* **If you see** no rows, or empty columns, you're probably in a virtual machine, which has no physical modules to report. A red error usually means a typo: paste it again.
+* **The window:** it only reads information, so you can close it straight away.
+
 **Worth watching:** OCmodshop's **["Here's Why Your RAM Upgrade Backfired"](https://www.youtube.com/watch?v=HPV6xrrVYvg)** swaps between 16, 32 and 64 GB of DDR4-2666 in a gaming laptop with an 8 GB RTX 2070, and runs ten games three times each, logging load times, RAM and VRAM use, and frame rates. What it found:
 * **Dual channel mattered more than capacity.** The one configuration that ran in single channel, 32 GB, was the slowest in several games, despite having more memory than the 16 GB setup. In Cyberpunk 2077 it averaged about 45 frames per second, against about 61 for 16 GB in dual channel, and two other games lost over 20%.
 * **Extra capacity mostly helped loading.** 64 GB shaved a few seconds off some load times, but frame rates in dual channel were close to identical from 16 to 64 GB.
@@ -206,7 +211,7 @@ Vendor certifications prove skill with one company's products. Choose the ones t
   * He also posts recordings of his study group sessions on the site.
 
 **Courses and labs**
-* **[Cisco Networking Academy](https://www.netacad.com/)** has free courses. Its free **[Getting Started with Cisco Packet Tracer](https://www.netacad.com/courses/getting-started-cisco-packet-tracer)** course is how you download **Packet Tracer**, Cisco's free network simulator, with a free account.
+* **[Cisco Networking Academy](https://www.netacad.com/)** has free courses. Its free **[Getting Started with Cisco Packet Tracer](https://www.netacad.com/courses/getting-started-cisco-packet-tracer)** course is how you download **Packet Tracer**, Cisco's free network simulator, with a free account. To get there, open your web browser, click in the address bar at the top, type `netacad.com` and press **Enter**, then sign up or log in (unsure of the button's exact label) and search for the Packet Tracer course.
 * **[Microsoft Learn](https://learn.microsoft.com/en-us/training/)** has free training paths for every Microsoft certification, plus free practice assessments for many exams.
 * **[Linux Journey](https://labex.io/linuxjourney)** teaches the Linux command line for free, with no sign-up.
 * **[Introduction to Linux (LFS101)](https://training.linuxfoundation.org/training/introduction-to-linux/)** from the Linux Foundation is free and self-paced.
@@ -231,10 +236,23 @@ All the guessing happens offline, on the attacker's own machine, so the server n
    ```powershell
    ssh-keygen -t ed25519
    ```
+   Type it in PowerShell (press the **Windows key**, type `powershell`, press **Enter**). `ssh-keygen` makes a new key pair: a private key, and a public key with the same name plus `.pub`. `-t ed25519` picks the Ed25519 key type, the modern default. It asks, in order:
+   1. `Enter file in which to save the key`, with a suggested path in brackets (in your user folder's `.ssh` folder). Press **Enter** to accept it. If it then says the file `already exists` and asks `Overwrite (y/n)?`, type `n` unless you really mean to replace that key: overwriting it locks you out of any server that uses the old one.
+   2. `Enter passphrase (empty for no passphrase):` Type your passphrase. Nothing appears while you type; that's normal.
+   3. `Enter same passphrase again:` Type it again.
+   * **Went well:** `Your identification has been saved in` (the private key's path) and `Your public key has been saved in` (the `.pub` file's path), then a fingerprint and a small box of symbols, which is a picture of the key.
+   * **If you see** `Passphrases do not match.  Try again.`, type both again. `The term 'ssh-keygen' is not recognized` means Windows' OpenSSH Client is missing: add it under **Settings** > **System** > **Optional features** (unsure of the exact labels on your Windows version).
+   * **The window:** you can close it. Keep the passphrase in a password manager; there's no way to recover a forgotten one.
 2. **Add or change the passphrase** on an existing key:
    ```powershell
    ssh-keygen -p -f $env:USERPROFILE\.ssh\id_ed25519
    ```
+   `-p` means "change the passphrase", and `-f` names the key file. `$env:USERPROFILE` is your user folder (such as `C:\Users\<your-name>`), so the path points at the key step 1 made. If your key has a different name, use that instead. It asks:
+   1. `Enter old passphrase:` only if the key already has one. Type it.
+   2. `Enter new passphrase (empty for no passphrase):` and then `Enter same passphrase again:`. Type the new one twice.
+   * **Went well:** `Your identification has been saved with the new passphrase.`
+   * **If you see** `incorrect passphrase supplied to decrypt private key`, the old passphrase was wrong: run it again. `No such file or directory` means there's no key at that path: check the file's name in your `.ssh` folder.
+   * **The window:** you can close it.
 3. **Keep private keys private.** Never email them, commit them to Git, or copy them to shared folders. The `.pub` file is the one you share.
 
 **Want to practice attacks legally?** Use platforms built for it, where you have permission:
@@ -253,12 +271,21 @@ A **homelab** is a practice setup at home, where you can break things and fix th
     ```powershell
     Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All
     ```
+    To open an administrator PowerShell window: press the **Windows key**, type `powershell`, right-click **Windows PowerShell** in the results, choose **Run as administrator**, and click **Yes** when Windows asks whether to allow it to make changes. The command turns on a built-in Windows feature: `-Online` means this running copy of Windows, `-FeatureName Microsoft-Hyper-V` names the feature, and `-All` also turns on the parts it depends on.
+    * It asks `Do you want to restart the computer to complete this operation now?` with `[Y] Yes  [N] No`. `Y` restarts straight away, so save your work first. `N` leaves the restart for later; Hyper-V won't work until you restart.
+    * **Went well:** a progress bar, then the restart question (or a short summary that includes `RestartNeeded`).
+    * **If you see** `The requested operation requires elevation`, the window isn't an administrator one: open one as above. A message that the feature name is unknown usually means Windows Home, which doesn't include Hyper-V: use VirtualBox.
+    * **The window:** the restart closes it. After the restart, press the **Windows key**, type `Hyper-V Manager` and press **Enter** to start making VMs.
   * **[VirtualBox](https://www.virtualbox.org/)** is free and works on Windows Home too.
   * **Windows Sandbox** (Windows Pro, Enterprise and Education, not Home) is a throwaway copy of Windows that's wiped when you close it: ideal for testing an unknown program. Turn it on from an administrator PowerShell window:
     ```powershell
     Enable-WindowsOptionalFeature -Online -All `
       -FeatureName "Containers-DisposableClientVM"
     ```
+    Use an administrator PowerShell window, opened as for Hyper-V above. Paste both lines together: the backtick (`` ` ``) at the end of the first line tells PowerShell the command carries on onto the next line. `Containers-DisposableClientVM` is Windows Sandbox's feature name.
+    * It asks the same restart question as Hyper-V: `Y` restarts now, `N` restarts later.
+    * **If you see** `The requested operation requires elevation`, open the window as administrator. An unknown feature name usually means Windows Home. If Sandbox later refuses to start, virtualization may be turned off in your PC's BIOS or UEFI settings (unsure of the exact message).
+    * **The window:** the restart closes it. Afterwards, press the **Windows key**, type `Windows Sandbox` and press **Enter** to open it.
 * **An old PC or laptop,** for real hardware practice: opening it up, swapping RAM and drives, and reinstalling.
 * **A spare USB flash drive** of 8 GB or more, for installers.
 
@@ -299,6 +326,8 @@ Pick a few that interest you. Each one teaches networking, storage, users and tr
       ```
       Spell out "Season 01"; don't shorten it to "S01". Put specials in "Season 00".
    3. **Open the web page** the server shows after install (Jellyfin uses port 8096, for example `http://localhost:8096`). Create your account, then add a library for each folder (Movies, TV Shows).
+
+      To open it, open your web browser on the server machine, click in the address bar at the top, type the address and press **Enter**. From another device on your home network, use the server's IP address in place of `localhost` (such as `http://192.168.1.20:8096`, with your server's own address). Plex's page is Plex Web: on the server itself, type `http://localhost:32400/web`, or sign in at `app.plex.tv`.
    4. **Install a client app** on your TV, phone or console. Jellyfin has apps for Android, Android TV and Fire TV, iOS, Roku, LG, Samsung and Xbox, and the web page works in any browser.
    5. **Optional: hardware transcoding.** If a device can't play a file's format, the server converts it on the fly. An Intel CPU with Quick Sync or an NVIDIA GPU makes that much lighter. Jellyfin supports both for free, though not when Jellyfin runs in Docker on Windows or macOS. On Plex, according to its support article on hardware-accelerated streaming:
       * **Plex Pass required.** It needs an active Plex Pass, except on NVIDIA SHIELD and the WD My Cloud Pro PR2100 and PR4100, where it's on by default for everyone.
